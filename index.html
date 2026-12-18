@@ -960,7 +960,7 @@
                     2
                   </div>
                   <h3 class="text-xl font-bold text-white mb-2">Faça o Pagamento</h3>
-                  <p class="text-gray-300">Pague R$ 55 através do link de pagamento seguro</p>
+                  <p class="text-gray-300">Preencha os dados do pedido, pague pelo Mercado Pago e volte para adicionar o comprovante e enviar.</p>
                 </div>
                 
                 <div class="text-center">
@@ -1090,22 +1090,8 @@
                   </div>
                   
                   <div>
-                    <label for="comprovante" class="block text-white font-medium mb-2">
-                      7. Para que o Felipenor realmente faça a sua música envie o comprovante de pagamento colando aqui o link do print do comprovante de pagamento, você pode upa a imagem do comprovante em: (Google Drive, Imgur, etc) *
-                    </label>
-                    <input
-                      type="url"
-                      id="comprovante"
-                      name="comprovante"
-                      required
-                      placeholder="Cole o link do comprovante aqui"
-                      class="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/30 text-white placeholder-gray-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-400/50 transition-all duration-300"
-                    />
-                  </div>
-                  
-                  <div>
                     <label for="referencia" class="block text-white font-medium mb-2">
-                      8. Quem indicou você para comprar a música? *
+                      7. Quem indicou você para comprar a música? *
                     </label>
                     <select
                       id="referencia"
@@ -1137,7 +1123,7 @@
                   
                   <!-- Termos e condições -->
                   <div>
-                    <label class="block text-white font-bold mb-2">9. Leia e Aceite os Termos e Condições</label>
+                    <label class="block text-white font-bold mb-2">8. Leia e Aceite os Termos e Condições</label>
                     <label class="flex items-start gap-2 text-sm text-gray-200">
                       <input
                         type="checkbox"
@@ -1154,13 +1140,46 @@ Estou plenamente consciente de que, por se tratar de conteúdo digital entregue 
                     </label>
                   </div>
                   
+                  <div class="space-y-3 rounded-lg border border-white/30 p-4">
+                    <h3 class="text-lg font-bold text-white">Pagamento do pedido</h3>
+                    <p id="instrucoes-pagamento" class="text-sm text-gray-200">
+                      Preencha os campos obrigatórios acima antes de pagar. O Mercado Pago abre em outra guia.
+                      Depois de pagar, volte aqui, cole o link do comprovante e envie o pedido.
+                    </p>
+                    <button
+                      type="button"
+                      id="pagar-pedido"
+                      aria-describedby="instrucoes-pagamento"
+                      class="w-full rounded-lg bg-blue-600 px-5 py-3 font-bold text-white hover:bg-blue-500"
+                    >
+                      Ir para o pagamento no Mercado Pago
+                    </button>
+                    <p id="status-pagamento" class="text-sm text-gray-200" role="status"></p>
+                  </div>
+
+                  <div id="etapa-comprovante" hidden>
+                    <label for="comprovante" class="block text-white font-medium mb-2">
+                      9. Link do comprovante de pagamento *
+                    </label>
+                    <input
+                      type="url"
+                      id="comprovante"
+                      name="comprovante"
+                      required
+                      disabled
+                      placeholder="Cole o link do comprovante aqui"
+                      class="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/30 text-white placeholder-gray-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-400/50 transition-all duration-300"
+                    />
+                  </div>
+                  
                   <!-- Botão de envio -->
                   <button
                     type="submit"
                     id="submit-btn"
+                    disabled
                     class="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-4 px-6 rounded-lg font-bold text-lg hover:from-purple-500 hover:to-blue-500 transform hover:scale-105 transition-all duration-300 shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
                   >
-                    Enviar Informações
+                    Enviar pedido
                   </button>
                 </form>
               </div>
@@ -1359,19 +1378,50 @@ Estou plenamente consciente de que, por se tratar de conteúdo digital entregue 
         });
       });
 
-      document.getElementById('comprar-agora').addEventListener('click', function(e) {
-        e.preventDefault();
-        document.getElementById('music-form').scrollIntoView({ behavior: 'smooth' });
-        window.open('https://mpago.la/14u8STs', '_blank'); // link do pagamento
+      const orderForm = document.getElementById('music-form');
+      const lyrics = document.getElementById('lyrics');
+      const paymentButton = document.getElementById('pagar-pedido');
+      const paymentStatus = document.getElementById('status-pagamento');
+      const receiptStep = document.getElementById('etapa-comprovante');
+      const receiptInput = document.getElementById('comprovante');
+      const sendOrder = document.getElementById('submit-btn');
+      let paymentOpened = false;
+
+      function validateLyrics() {
+        if (lyrics.value.trim() !== '') return true;
+        alert('Por favor, preencha o campo 6 com a letra da música.');
+        lyrics.focus();
+        return false;
+      }
+
+      paymentButton.addEventListener('click', function () {
+        // Validate the order first; the receipt belongs to the next step.
+        const receiptWasDisabled = receiptInput.disabled;
+        receiptInput.disabled = true;
+        const orderIsValid = orderForm.reportValidity();
+        receiptInput.disabled = receiptWasDisabled;
+        if (!orderIsValid || !validateLyrics()) return;
+
+        const checkout = window.open('https://mpago.la/14u8STs', '_blank');
+        if (!checkout) {
+          paymentStatus.textContent = 'Não foi possível abrir o pagamento. Permita a abertura de uma nova guia e tente novamente.';
+          return;
+        }
+        checkout.opener = null;
+        paymentOpened = true;
+        receiptStep.hidden = false;
+        receiptInput.disabled = false;
+        sendOrder.disabled = false;
+        paymentStatus.textContent = 'Depois de pagar, volte a esta guia e cole o link do comprovante antes de enviar.';
       });
 
-      // Torna o campo 6 obrigatório para envio do formulário
-      document.getElementById('music-form').addEventListener('submit', function(e) {
-        const lyrics = document.getElementById('lyrics');
-        if (lyrics.value.trim() === '') {
-          e.preventDefault();
-          alert('Por favor, preencha o campo 6 com a letra da música.');
-          lyrics.focus();
+      orderForm.addEventListener('submit', function (event) {
+        if (!paymentOpened) {
+          event.preventDefault();
+          paymentStatus.textContent = 'Preencha o pedido e use o botão do Mercado Pago antes de enviar.';
+          paymentButton.focus();
+        } else if (!validateLyrics() || !receiptInput.reportValidity()) {
+          event.preventDefault();
         }
       });
     </script>
